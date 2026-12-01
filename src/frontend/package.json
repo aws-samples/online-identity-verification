@@ -5,14 +5,15 @@
   "dependencies": {
     "@aws-amplify/ui-react": "^6.15.3",
     "@aws-amplify/ui-react-liveness": "^3.7.0",
-    "@testing-library/jest-dom": "^6.4.2",
-    "@testing-library/react": "^14.2.1",
+    "@testing-library/dom": "^10.4.2",
+    "@testing-library/jest-dom": "^8.0.0",
+    "@testing-library/react": "^16.3.3",
     "@testing-library/user-event": "^14.5.2",
     "aws-amplify": "^6.16.2",
-    "react": "^18.2.0",
-    "react-dom": "^18.2.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
     "react-webcam": "^7.2.0",
-    "web-vitals": "^3.5.2"
+    "web-vitals": "^6.2.3"
   },
   "overrides": {
     "nth-check": "2.1.1"
