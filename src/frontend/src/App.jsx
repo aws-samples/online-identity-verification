@@ -21,7 +21,7 @@ import '@aws-amplify/ui-react/styles.css';
 import awsexports from './aws-exports';
 
 Amplify.configure(awsexports);
-const endpoint = process.env.REACT_APP_ENV_API_URL ? process.env.REACT_APP_ENV_API_URL : ''
+const endpoint = import.meta.env.REACT_APP_ENV_API_URL ? import.meta.env.REACT_APP_ENV_API_URL : ''
 function App() {
 
   const [faceLivenessAnalysis, setFaceLivenessAnalysis] = React.useState(null)

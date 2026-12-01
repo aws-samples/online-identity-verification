@@ -16,8 +16,8 @@ console.log(dictionary.en)
 function FaceLiveness({ faceLivenessAnalysis, sessionid }) {
     const [language, setLanguage] = useState('en');
 
-    const endpoint = process.env.REACT_APP_ENV_API_URL ? process.env.REACT_APP_ENV_API_URL : ''
-    const region = process.env.REACT_APP_REGION ? process.env.REACT_APP_REGION : "us-east-1"
+    const endpoint = import.meta.env.REACT_APP_ENV_API_URL ? import.meta.env.REACT_APP_ENV_API_URL : ''
+    const region = import.meta.env.REACT_APP_REGION ? import.meta.env.REACT_APP_REGION : "us-east-1"
 
     /*
     * Get the Face Liveness Session Result

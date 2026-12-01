@@ -1,4 +1,4 @@
-const defaultErrorDisplayText = require("./defaultErrorDisplayText.js");
+import defaultErrorDisplayText from "./defaultErrorDisplayText.js";
 export const spanishLivenessDisplayText = {
     cameraMinSpecificationsHeadingText: 'La cámara no cumple con las especificaciones mínimas',
     cameraMinSpecificationsMessageText: 'La cámara debe admitir al menos una resolución de 320*240 y 15 cuadros por segundo.',
