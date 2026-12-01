@@ -3,7 +3,10 @@ frontend:
   phases:
     preBuild:
       commands:
-        - npm i
+        # Vite requires Node.js 20.19+ or 22.12+.
+        - nvm install 22
+        - nvm use 22
+        - npm ci
     build:
       commands:
         - npm run build

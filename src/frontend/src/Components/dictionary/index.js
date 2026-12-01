@@ -1,6 +1,6 @@
-const { defaultLivenessDisplayText } = require("./english.js");
-const { japaneseLivenessDisplayText } = require("./japanese.js");
-const { spanishLivenessDisplayText } = require("./spanish.js");
+import { defaultLivenessDisplayText } from "./english.js";
+import { japaneseLivenessDisplayText } from "./japanese.js";
+import { spanishLivenessDisplayText } from "./spanish.js";
 
 export const dictionary = {
     en: defaultLivenessDisplayText,

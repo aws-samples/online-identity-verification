@@ -4,7 +4,7 @@ import '@aws-amplify/ui-react/styles.css';
 
 function CompareFaceResult({ idImage, faceLivenessAnalysis, sessionid }) {
 
-    const endpoint = process.env.REACT_APP_ENV_API_URL ? process.env.REACT_APP_ENV_API_URL : '';
+    const endpoint = import.meta.env.REACT_APP_ENV_API_URL ? import.meta.env.REACT_APP_ENV_API_URL : '';
     const [similarityScore, setSimilarityScore] = useState();
     const [croppedImageUrl, setCroppedImageUrl] = useState();
     const [checking, setChecking] = useState(false);

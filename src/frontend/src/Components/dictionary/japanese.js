@@ -1,4 +1,4 @@
-const defaultErrorDisplayText = require("./defaultErrorDisplayText.js");
+import defaultErrorDisplayText from "./defaultErrorDisplayText.js";
 export const japaneseLivenessDisplayText = {
   cameraMinSpecificationsHeadingText: 'カメラが最小要件を満たしていません',
   cameraMinSpecificationsMessageText: 'カメラは少なくとも320*240の解像度と15フレーム/秒をサポートする必要があります。',

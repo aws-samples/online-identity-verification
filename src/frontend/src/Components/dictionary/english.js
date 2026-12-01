@@ -1,4 +1,4 @@
-const defaultErrorDisplayText = require("./defaultErrorDisplayText.js");
+import defaultErrorDisplayText from "./defaultErrorDisplayText.js";
 export const defaultLivenessDisplayText = {
   cameraMinSpecificationsHeadingText:
     'Camera does not meet minimum specifications',
