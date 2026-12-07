@@ -5,6 +5,43 @@ A sample code to implement online identity verification flow with Amazon Rekogni
 This flow use Detectface Compareface and Face Liveness to detect real users and deter bad actors using spoofs in seconds during facial verification and check if real user face match identity verification doc face image .
 
 
+## Security notice
+
+This repository is sample code for demonstration and learning. It is not ready for production use as is. The app handles face images and identity documents, which are biometric and personal data.
+
+What the sample does:
+
+- Every API method requires a Cognito User Pool ID token. Self sign-up is disabled, so an administrator creates each user (see [Create a user](#create-a-user)).
+- Each Face Liveness session is recorded with the user who created it. The API returns images and results only to that user, and the upload key is derived on the server from that session.
+- The identity pool does not issue credentials to unauthenticated users. Signed-in users get `rekognition:StartFaceLivenessSession` only.
+- Images in the S3 buckets expire after 7 days. Presigned URLs expire after 5 minutes.
+
+Before you use it with real users, at least do the following:
+
+- Review the design with your security team and complete a threat model.
+- Get consent from users and follow the laws on biometric data that apply to you.
+- Restrict CORS to your frontend domain, add AWS WAF and throttling, and enable API Gateway access logs.
+- Turn on MFA and a strong password policy in the Cognito user pool.
+- Decide how long to keep images, and encrypt them with your own AWS KMS key if required.
+- Delete stacks you no longer use: `cdk destroy`.
+
+### Create a user
+
+```sh
+aws cognito-idp admin-create-user --user-pool-id <REACT-APP-USERPOOL-ID output> \
+  --username <user name> --user-attributes Name=email,Value=<email> Name=email_verified,Value=true
+```
+
+The user signs in with the temporary password sent by email and sets a new one.
+
+### Run the tests
+
+```sh
+pip install -r infra/requirements.txt pytest moto
+python -m pytest tests
+(cd src/frontend && npm ci && npm test)
+```
+
 ## Architecture
 
 ![Architetcture](./docs/imgs/architecture.png)
@@ -59,7 +96,7 @@ This table enumerates the overridable environment variables.  The deployment scr
 
 ```sh
 
-# Customers can deploy multiple instances (Prod vs Dev)
+# You can deploy multiple instances (e.g. Dev and Test)
 # If this value is not set then it defaults to 'Rfl-Prod'
 # You control this functionality by setting the Landing Zone Name value
 export RFL_STACK_NAME=Rfl-Prod
