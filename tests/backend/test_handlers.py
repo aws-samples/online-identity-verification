@@ -122,7 +122,8 @@ def test_compareface_returns_short_lived_url_to_owner(monkeypatch):
     h = load("compareface")
     fake = MagicMock()
     fake.compare_faces.return_value = {"FaceMatches": [{"Similarity": 98.5}]}
-    monkeypatch.setattr(h.boto3, "client", lambda name, *a, **k: fake if name == "rekognition" else boto3.client(name, *a, **k))
+    real_client = boto3.client
+    monkeypatch.setattr(h.boto3, "client", lambda name, *a, **k: fake if name == "rekognition" else real_client(name, *a, **k))
     res = h.lambda_handler(event(sub=OWNER, query={"sessionid": SESSION}), None)
     assert res["statusCode"] == 200
     body = json.loads(res["body"])
