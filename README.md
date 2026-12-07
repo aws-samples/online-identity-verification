@@ -11,7 +11,7 @@ This repository is sample code for demonstration and learning. It is not ready f
 
 What the sample does:
 
-- Every API method requires a Cognito User Pool ID token. Self sign-up is disabled, so an administrator creates each user (see [Create a user](#create-a-user)).
+- Every API method requires a Cognito User Pool ID token. Users create an account with their email address on the sign-in screen, and Cognito verifies the address with a code.
 - Each Face Liveness session is recorded with the user who created it. The API returns images and results only to that user, and the upload key is derived on the server from that session.
 - The identity pool does not issue credentials to unauthenticated users. Signed-in users get `rekognition:StartFaceLivenessSession` only.
 - Images in the S3 buckets expire after 7 days. Presigned URLs expire after 5 minutes.
@@ -21,18 +21,13 @@ Before you use it with real users, at least do the following:
 - Review the design with your security team and complete a threat model.
 - Get consent from users and follow the laws on biometric data that apply to you.
 - Restrict CORS to your frontend domain, add AWS WAF and throttling, and enable API Gateway access logs.
-- Turn on MFA and a strong password policy in the Cognito user pool.
+- Decide who may sign up. To allow only users you create, set `self_sign_up_enabled=False` in `infra/frontend/cognito/topology.py`. Also turn on MFA in the Cognito user pool.
 - Decide how long to keep images, and encrypt them with your own AWS KMS key if required.
 - Delete stacks you no longer use: `cdk destroy`.
 
-### Create a user
+### Use the app
 
-```sh
-aws cognito-idp admin-create-user --user-pool-id <REACT-APP-USERPOOL-ID output> \
-  --username <user name> --user-attributes Name=email,Value=<email> Name=email_verified,Value=true
-```
-
-The user signs in with the temporary password sent by email and sets a new one.
+Open the Amplify URL in the stack outputs (`RflWebAPPStatusREACTAPPENVAPIURL...`). Choose **Create Account**, enter your email address and a password of at least 12 characters, and enter the code that Cognito sends to that address.
 
 ### Run the tests
 

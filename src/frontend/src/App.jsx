@@ -76,7 +76,7 @@ function IdentityVerification({ signOut, user }) {
         >
           <Flex justifyContent="space-between" alignItems="center">
             <Badge>SessionID: {sessionid}</Badge>
-            <Button size="small" onClick={signOut}>Sign out ({user?.username})</Button>
+            <Button size="small" onClick={signOut}>Sign out ({user?.signInDetails?.loginId ?? user?.username})</Button>
           </Flex>
           {loading ? (
             <Loader />
@@ -126,13 +126,13 @@ function IdentityVerification({ signOut, user }) {
 }
 
 /*
- * Only signed-in users can use the app. Self sign-up is disabled;
- * an administrator creates users in the Cognito user pool (see README).
+ * Only signed-in users can use the app. Users create an account with their
+ * email address on the "Create Account" tab.
  */
 function App() {
   return (
     <ThemeProvider>
-      <Authenticator hideSignUp>
+      <Authenticator>
         {({ signOut, user }) => <IdentityVerification signOut={signOut} user={user} />}
       </Authenticator>
     </ThemeProvider>

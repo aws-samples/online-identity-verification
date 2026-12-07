@@ -11,7 +11,7 @@ Amazon Rekognitionを使ったオンライン身元確認フローのサンプ�
 
 サンプルが備えている対策は次のとおりです。
 
-- すべてのAPIメソッドでCognitoユーザープールのIDトークンを必須にしています。セルフサインアップは無効なので、管理者がユーザーを作成します。
+- すべてのAPIメソッドでCognitoユーザープールのIDトークンを必須にしています。利用者はサインイン画面でメールアドレスを使ってアカウントを作成します。Cognitoはそのアドレスに確認コードを送ります。
 - Face Livenessのセッションごとに作成したユーザーを記録します。APIは画像と結果をそのユーザーにだけ返します。アップロード先のキーはそのセッションからサーバー側で決めます。
 - IDプールは未認証ユーザーに認証情報を発行しません。サインインしたユーザーに許可する操作は`rekognition:StartFaceLivenessSession`だけです。
 - S3の画像は7日で削除されます。署名付きURLの有効期限は5分です。
@@ -21,16 +21,11 @@ Amazon Rekognitionを使ったオンライン身元確認フローのサンプ�
 - セキュリティ担当者と設計をレビューし、脅威モデルを作成する。
 - 利用者の同意を得て、生体情報に関する法令に従う。
 - CORSをフロントエンドのドメインに限定し、AWS WAFとスロットリングを設定し、API Gatewayのアクセスログを有効にする。
-- CognitoユーザープールでMFAと強いパスワードポリシーを有効にする。
+- サインアップできる人を決める。自分で作成したユーザーだけに限る場合は、`infra/frontend/cognito/topology.py`で`self_sign_up_enabled=False`にする。CognitoユーザープールのMFAも有効にする。
 - 画像の保存期間を決め、必要なら独自のAWS KMSキーで暗号化する。
 - 使わなくなったスタックは`cdk destroy`で削除する。
 
-ユーザーの作成例を示します。
-
-```sh
-aws cognito-idp admin-create-user --user-pool-id <REACT-APP-USERPOOL-ID の出力値> \
-  --username <ユーザー名> --user-attributes Name=email,Value=<メールアドレス> Name=email_verified,Value=true
-```
+デプロイ後は、スタックの出力にあるAmplifyのURL（`RflWebAPPStatusREACTAPPENVAPIURL...`）を開いてください。「Create Account」でメールアドレスと12文字以上のパスワードを入力し、届いた確認コードを入力するとサインインできます。
 
 ## アーキテクチャ
 

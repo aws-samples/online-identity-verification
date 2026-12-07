@@ -22,10 +22,18 @@ class FaceLivenessCognito(Construct):
     def __init__(self, scope: Construct, id: builtins.str, rfl_stack: IRflStack) -> None:
         super().__init__(scope, id)
 
-        # Self sign-up is disabled. An administrator creates users (see README).
+        # Users create an account from the sign-in screen with their email
+        # address, so no manual step is needed after deployment. Cognito sends
+        # a code to verify the address before the first sign-in.
         self.cognito = cognito.UserPool(
             self, "RFL-Cognito-User-Pool", user_pool_name=rfl_stack.stack_name,
-            self_sign_up_enabled=False)
+            self_sign_up_enabled=True,
+            sign_in_aliases=cognito.SignInAliases(email=True),
+            auto_verify=cognito.AutoVerifiedAttrs(email=True),
+            standard_attributes=cognito.StandardAttributes(
+                email=cognito.StandardAttribute(required=True, mutable=True)),
+            password_policy=cognito.PasswordPolicy(min_length=12),
+            account_recovery=cognito.AccountRecovery.EMAIL_ONLY)
         # self.cognito.add_client("RFL-Cogito-app", supported_identity_providers=[
         #                         cognito.UserPoolClientIdentityProvider.COGNITO])
 
