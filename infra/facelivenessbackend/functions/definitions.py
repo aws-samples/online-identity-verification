@@ -28,11 +28,7 @@ class FaceLivenessBackendFunction(DefaultFunction):
   def __init__(self, scope: Construct, id: str, rfl_stack:IRflStack,env:Mapping[str,str]={}, **kwargs) -> None:
     super().__init__(scope, id, rfl_stack=rfl_stack, env=env, **kwargs)
 
-    '''
-    Attach any shared Amazon IAM policies here.
-    '''
-    self.function.role.add_managed_policy(
-      policy=iam.ManagedPolicy.from_aws_managed_policy_name('AmazonRekognitionFullAccess'))
+    # Permissions are granted per function in functions/topology.py.
 
 
 class FaceLivenessStartLivenessSession(FaceLivenessBackendFunction):
@@ -51,8 +47,6 @@ class FaceLivenessSessionResult(FaceLivenessBackendFunction):
   def __init__(self, scope: Construct, id:str, rfl_stack:IRflStack,env:Mapping[str,str]={}, **kwargs) -> None:
     super().__init__(scope, id, rfl_stack=rfl_stack, env=env)
 
-    self.function.role.add_managed_policy(
-      policy=iam.ManagedPolicy.from_aws_managed_policy_name('AmazonS3FullAccess'))
 
   @property
   def source_directory(self)->str:
@@ -68,11 +62,6 @@ class UploadSignUrl(FaceLivenessBackendFunction):
   def __init__(self, scope: Construct, id:str, rfl_stack:IRflStack,env:Mapping[str,str]={}, **kwargs) -> None:
     super().__init__(scope, id, rfl_stack=rfl_stack, env=env)
     
-    '''
-    Attach any shared Amazon IAM policies here.
-    '''
-    self.function.role.add_managed_policy(
-      policy=iam.ManagedPolicy.from_aws_managed_policy_name('AmazonS3FullAccess'))
 
 
   @property
@@ -87,14 +76,7 @@ class GetComparefaceResult(FaceLivenessBackendFunction):
   def __init__(self, scope: Construct, id:str, rfl_stack:IRflStack,env:Mapping[str,str]={}, **kwargs) -> None:
     super().__init__(scope, id, rfl_stack=rfl_stack, env=env)
     
-    '''
-    Attach any shared Amazon IAM policies here.
-    '''
-    self.function.role.add_managed_policy(
-      policy=iam.ManagedPolicy.from_aws_managed_policy_name('AmazonS3FullAccess'))
 
-    self.function.role.add_managed_policy(
-          policy=iam.ManagedPolicy.from_aws_managed_policy_name('AmazonRekognitionFullAccess'))
     
 
   @property

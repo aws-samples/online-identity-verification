@@ -1,97 +1,67 @@
-import boto3
-import os
 import json
+import os
 from logging import Logger
+
+import boto3
+from botocore.config import Config
+
 logger = Logger(name='CompareFaceLambdaFunction')
 
-class S3Manager:
-    def __init__(self):
-        self.bucket_name = os.getenv('CROPED_BUCKET')
-        self.client = boto3.client('s3')
-
-    def generate_presigned_url(self, key):
-        try:
-            logger.info("generate_presigned_url")
-            return self.client.generate_presigned_url(
-                'get_object',
-                Params={'Bucket': self.bucket_name, 'Key': key},
-                ExpiresIn=3600
-            )
-        except Exception as e:
-            logger.info(f"Error generating presigned URL: {str(e)}")
-            return None
+EXPIRATION_SECONDS = 300
 
 
-class RekognitionManager:
-    def __init__(self):
-        self.client = boto3.client('rekognition')
-        self.crop_face_bucket_name = os.getenv('CROPED_BUCKET')
-        self.faceliveness_face_bucket_name = os.getenv('FACELIVENESS_BUCKET')
-
-    def compare_faces(self, sessionid, similarity_threshold=50):
-        try:
-            logger.info("compare_faces")
-            croppedImageKey = 'faces/' + sessionid + ".jpg"
-            FaceLivenessImageKey = "referenceImage/" + sessionid + '.jpg'
+def response(status, body):
+    return {
+        'statusCode': status,
+        'body': json.dumps(body),
+        'headers': {
+            'Access-Control-Allow-Origin': '*',
+            'Content-Type': 'application/json'
+        }
+    }
 
 
-            logger.info("self.crop_face_bucket_name")
-            logger.info(self.crop_face_bucket_name)
-            logger.info("self.faceliveness_face_bucket_name")
-            logger.info(self.faceliveness_face_bucket_name)
-            logger.info("croppedImageKey")
-            logger.info(croppedImageKey)
-            logger.info("FaceLivenessImageKey")
-            logger.info(FaceLivenessImageKey)
-            
-            response = self.client.compare_faces(
-                SourceImage={'S3Object': {'Bucket': self.crop_face_bucket_name, 'Name': croppedImageKey}},
-                TargetImage={'S3Object': {'Bucket': self.faceliveness_face_bucket_name, 'Name': FaceLivenessImageKey}},
-                SimilarityThreshold=similarity_threshold
-            )
-            return response
-        except Exception as e:
-            logger.info(f"Error comparing faces: {str(e)}")
-            return None
+def caller_sub(event):
+    claims = ((event or {}).get('requestContext') or {}).get('authorizer', {}).get('claims') or {}
+    return claims.get('sub')
+
+
+def is_session_owner(session_id, owner):
+    if not session_id or not owner:
+        return False
+    item = boto3.client('dynamodb').get_item(
+        TableName=os.environ['SESSION_TABLE'],
+        Key={'sessionId': {'S': session_id}},
+        ConsistentRead=True,
+    ).get('Item')
+    return bool(item) and item.get('owner', {}).get('S') == owner
 
 
 def lambda_handler(event, context):
+    owner = caller_sub(event)
+    if not owner:
+        return response(401, {'error': 'Unauthorized'})
+
+    session_id = (event.get('queryStringParameters') or {}).get('sessionid')
+    if not is_session_owner(session_id, owner):
+        return response(403, {'error': 'Forbidden'})
+
+    cropped_bucket = os.getenv('CROPED_BUCKET')
+    cropped_key = 'faces/' + session_id + '.jpg'
+    reference_key = 'referenceImage/' + session_id + '.jpg'
     try:
-        sessionid = event.get('queryStringParameters', {}).get('key')
-        
-        s3_manager = S3Manager()
-        rekognition_manager = RekognitionManager()
-
-        croppedImageKey = 'faces/' + sessionid + ".jpg"
-        croppedImage = s3_manager.generate_presigned_url(croppedImageKey)
-        
-
-        if not croppedImage:
-            raise Exception("Failed to generate presigned URL for cropped image.")
-
-        face_response = rekognition_manager.compare_faces(sessionid)
-        if not face_response:
-            raise Exception("Failed to compare faces.")
-
-        similarity_score = face_response['FaceMatches'][0]['Similarity'] if face_response['FaceMatches'] else 0
-
-        return {
-            'statusCode': 200,
-            'body': json.dumps({
-                'croppedImage': croppedImage,
-                'similarityScore': similarity_score
-            }),
-            'headers': {
-                "Access-Control-Allow-Origin": "*",
-                'Content-Type': 'application/json'
-            }
-        }
+        cropped_url = boto3.client('s3', config=Config(signature_version='s3v4')).generate_presigned_url(
+            'get_object',
+            Params={'Bucket': cropped_bucket, 'Key': cropped_key},
+            ExpiresIn=EXPIRATION_SECONDS)
+        result = boto3.client('rekognition').compare_faces(
+            SourceImage={'S3Object': {'Bucket': cropped_bucket, 'Name': cropped_key}},
+            TargetImage={'S3Object': {'Bucket': os.getenv('FACELIVENESS_BUCKET'), 'Name': reference_key}},
+            SimilarityThreshold=50)
     except Exception as e:
-        return {
-            'statusCode': 500,
-            'body': json.dumps({'error': str(e)}),
-            'headers': {
-                "Access-Control-Allow-Origin": "*",
-                'Content-Type': 'application/json'
-            }
-        }
+        logger.error(f"Error comparing faces: {e}")
+        return response(500, {'error': 'Failed to compare faces.'})
+
+    matches = result.get('FaceMatches') or []
+    similarity_score = matches[0]['Similarity'] if matches else 0
+    return response(200, {'croppedImage': cropped_url, 'similarityScore': similarity_score})

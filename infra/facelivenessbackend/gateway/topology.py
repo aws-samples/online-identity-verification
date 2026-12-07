@@ -7,6 +7,7 @@ from aws_cdk import (
   aws_iam as iam,
   aws_apigateway as api,
   aws_ssm as ssm,
+  aws_cognito as cognito,
 )
 
 
@@ -19,7 +20,7 @@ class FaceLivenessGateway(Construct):
   def component_name(self)->str:
     return self.__class__.__name__
 
-  def __init__(self, scope: Construct, id: builtins.str, rfl_stack:IRflStack) -> None:
+  def __init__(self, scope: Construct, id: builtins.str, rfl_stack:IRflStack, user_pool: cognito.IUserPool) -> None:
     super().__init__(scope, id)
     
     # Define the gateway...
@@ -31,6 +32,17 @@ class FaceLivenessGateway(Construct):
     self.role = iam.Role(self,'Role',
       assumed_by=iam.ServicePrincipal(service='apigateway'),
    )
+
+    # Every method requires a Cognito User Pool ID token.
+    self.authorizer = api.CognitoUserPoolsAuthorizer(self, 'Authorizer',
+      cognito_user_pools=[user_pool])
+
+    # Return CORS headers on 4XX/5XX produced by API Gateway itself (e.g. 401)
+    # so the browser can read the error.
+    for response_type in (api.ResponseType.DEFAULT_4_XX, api.ResponseType.DEFAULT_5_XX):
+      self.rest_api.add_gateway_response(response_type.response_type,
+        type=response_type,
+        response_headers={'Access-Control-Allow-Origin': "'*'"})
 
 
   def rest_api_url(self):
@@ -77,25 +89,10 @@ class FaceLivenessGateway(Construct):
       )
 
 
-  def __bind_lambda_function(self,resource_name: str,functions: FaceLivenessFunctionSet,integration_http_method: str,proxy: bool=False) -> None:
-      integration = api.LambdaIntegration(
-          functions,
-          proxy=proxy,
-          integration_responses=[
-              api.IntegrationResponse(
-                  status_code="200",
-                  response_parameters={
-                      "method.response.header.Access-Control-Allow-Origin": "'*'"
-                  },
-              ),
-              api.IntegrationResponse(
-                  status_code="500",
-                  response_parameters={
-                      "method.response.header.Access-Control-Allow-Origin": "'*'"
-                  },
-              ),
-          ],
-      )
+  def __bind_lambda_function(self,resource_name: str,functions: FaceLivenessFunctionSet,integration_http_method: str,proxy: bool=True) -> None:
+      # Proxy integration passes the authorizer claims to the function,
+      # which checks that the caller owns the requested session.
+      integration = api.LambdaIntegration(functions, proxy=True)
 
       """
       Configure the /resource-name...
@@ -105,28 +102,13 @@ class FaceLivenessGateway(Construct):
           default_cors_preflight_options=api.CorsOptions(
               allow_origins=api.Cors.ALL_ORIGINS,
               allow_methods=["OPTIONS", integration_http_method],
+              allow_headers=["Authorization", "Content-Type"],
           ),
       )
 
       resource.add_method(
           http_method=integration_http_method,
-            request_parameters={
-                "method.request.querystring.sessionid": proxy  # 'sessionid'クエリ文字列パラメータを必須とする
-            },
           integration=integration,
-          method_responses=[
-              api.MethodResponse(
-                  status_code="200",
-                  response_parameters={
-                      "method.response.header.Access-Control-Allow-Origin": True,
-                  },
-              ),
-              api.MethodResponse(
-                  status_code="500",
-                  response_models={"application/json": api.Model.ERROR_MODEL},
-                  response_parameters={
-                      "method.response.header.Access-Control-Allow-Origin": True
-                  },
-              ),
-          ],
+          authorization_type=api.AuthorizationType.COGNITO,
+          authorizer=self.authorizer,
       )

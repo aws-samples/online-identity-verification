@@ -27,8 +27,12 @@ class DefaultRflStack(IRflStack):
     cropface = CropFace(self,"RflCropFace",rfl_stack=self)
 
 
+    # setup Amazon Cognito first: the API Gateway authorizer uses its user pool.
+    from infra.frontend.cognito.topology import FaceLivenessCognito
+    cognito = FaceLivenessCognito(self,"RflCognito",rfl_stack=self )
+
     # Create the FaceLiveness
-    faceliveness = FaceLiveness(self,'FaceLiveness', rfl_stack=self, cropface=cropface)
+    faceliveness = FaceLiveness(self,'FaceLiveness', rfl_stack=self, cropface=cropface, user_pool=cognito.cognito)
 
 
     #Setup FE
@@ -36,12 +40,6 @@ class DefaultRflStack(IRflStack):
     from infra.frontend.topology import FaceLivenessFrontEnd
     from infra.frontend.topology import TriggerFrontEndBuild
     from infra.frontend.topology import FaceLivenessFrontEndBuildStatus
-    from infra.frontend.cognito.topology import FaceLivenessCognito
-    
-
-    # setup Amazon Cognito for Face Liveness
-
-    cognito = FaceLivenessCognito(self,"RflCognito",rfl_stack=self )
 
     feapp = FaceLivenessFrontEnd(self,"RflWebAPP",rfl_stack=self, apigateway=faceliveness.api_gateway, cognito=cognito)
 
