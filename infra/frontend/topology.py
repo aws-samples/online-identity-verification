@@ -32,7 +32,10 @@ class FaceLivenessFrontEnd(Construct):
 
         s3_asset = s3_assets.Asset(self, "Rfl-Web-App-Code",
                                    path="./src/frontend",
-                                   exclude=['**/.git/**']
+                                   # node_modules and build are created by a local
+                                   # `npm install` / `npm run build`; CodeCommit
+                                   # rejects archives over 20 MB.
+                                   exclude=['**/.git/**', 'node_modules', 'build']
                                    )
         self.appRrepo = codecommit.Repository(self, "Rfl-Web-App-Repo",
                                                     repository_name='{}-Repo'.format(
