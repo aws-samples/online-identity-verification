@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Badge, Button, Card, Alert, View, ButtonGroup } from '@aws-amplify/ui-react';
 import '@aws-amplify/ui-react/styles.css';
+import { authFetch } from '../api';
 
 function CompareFaceResult({ idImage, faceLivenessAnalysis, sessionid }) {
 
@@ -12,7 +13,7 @@ function CompareFaceResult({ idImage, faceLivenessAnalysis, sessionid }) {
 
     const checkSimilarity = async () => {
         setChecking(true)
-        const response = await fetch(`${endpoint}getcomparefaceresult?${new URLSearchParams({ key: sessionid })}`, {
+        const response = await authFetch(endpoint, `getcomparefaceresult?${new URLSearchParams({ sessionid })}`, {
             method: 'GET',
         });
         const data = await response.json();
