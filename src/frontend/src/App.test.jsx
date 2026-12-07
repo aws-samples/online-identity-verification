@@ -10,8 +10,9 @@ test('asks the user to sign in before calling the API', async () => {
   expect(fetch).not.toHaveBeenCalledWith(expect.stringContaining('createfacelivenesssession'));
 });
 
-test('does not offer self sign-up', async () => {
+test('offers account creation with email as the user name', async () => {
   render(<App />);
   await screen.findByRole('button', { name: /sign in/i });
-  expect(screen.queryByRole('tab', { name: /create account/i })).not.toBeInTheDocument();
+  expect(screen.getByRole('tab', { name: /create account/i })).toBeInTheDocument();
+  expect(screen.getByLabelText(/email/i)).toBeInTheDocument();
 });

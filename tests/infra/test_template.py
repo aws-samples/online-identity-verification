@@ -47,8 +47,12 @@ def test_identity_pool_attaches_only_authenticated_role(template):
 
 def test_authenticated_role_allows_only_start_face_liveness_session(template):
     roles = resources(template, "AWS::IAM::Role")
-    federated = [r for r in roles.values()
-                 if "cognito-identity.amazonaws.com" in str(r["Properties"]["AssumeRolePolicyDocument"])]
+    def is_identity_pool_role(role):
+        statements = role["Properties"]["AssumeRolePolicyDocument"]["Statement"]
+        return any(s.get("Principal", {}).get("Federated") == "cognito-identity.amazonaws.com"
+                   for s in statements)
+
+    federated = [r for r in roles.values() if is_identity_pool_role(r)]
     assert len(federated) == 1
     role = federated[0]["Properties"]
     assert "ManagedPolicyArns" not in role
@@ -76,7 +80,11 @@ def test_session_owner_table_exists(template):
     assert props["TimeToLiveSpecification"]["Enabled"] is True
 
 
-def test_user_pool_disables_self_sign_up(template):
+def test_user_pool_allows_self_sign_up_with_verified_email(template):
+    # Users create their own account from the sign-in screen, so deployment
+    # stays a single command. Email ownership is verified before sign-in.
     pools = resources(template, "AWS::Cognito::UserPool")
     props = list(pools.values())[0]["Properties"]
-    assert props["AdminCreateUserConfig"]["AllowAdminCreateUserOnly"] is True
+    assert props["AdminCreateUserConfig"]["AllowAdminCreateUserOnly"] is False
+    assert props["UsernameAttributes"] == ["email"]
+    assert props["AutoVerifiedAttributes"] == ["email"]
