@@ -9,6 +9,7 @@ import {
 } from '@aws-amplify/ui-react';
 import { useRef, useState, useCallback, useEffect } from "react";
 import Webcam from "react-webcam";
+import { authFetch } from "../api";
 const videoConstraints = {
     width: 1280,
     height: 720,
@@ -57,7 +58,7 @@ export default ({ setImage, sessionid }) => {
     }
 
     const getPresignedUrl = async () => {
-        const response = await fetch(endpoint + 'uploadsignedurl?' + new URLSearchParams({ key: sessionid }));
+        const response = await authFetch(endpoint, 'uploadsignedurl?' + new URLSearchParams({ sessionid }));
         const data = await response.json();
         console.log("------ uploadsignedurl response ------");
         const url = data.body

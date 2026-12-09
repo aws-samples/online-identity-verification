@@ -1,7 +1,8 @@
 import './App.css';
 import React from "react";
 import { Amplify } from 'aws-amplify';
-import { ThemeProvider } from '@aws-amplify/ui-react';
+import { ThemeProvider, Authenticator, Button } from '@aws-amplify/ui-react';
+import { authFetch } from './api';
 import '@aws-amplify/ui-react/styles.css';
 import FaceLiveness from './Components/FaceLiveness';
 import ReferenceImage from './Components/ReferenceImage';
@@ -22,7 +23,7 @@ import awsexports from './aws-exports';
 
 Amplify.configure(awsexports);
 const endpoint = import.meta.env.REACT_APP_ENV_API_URL ? import.meta.env.REACT_APP_ENV_API_URL : ''
-function App() {
+function IdentityVerification({ signOut, user }) {
 
   const [faceLivenessAnalysis, setFaceLivenessAnalysis] = React.useState(null)
   const [sessionid, setSessionid] = React.useState()
@@ -35,7 +36,7 @@ function App() {
     * API call to create the Face Liveness Session
     */
     const fetchCreateLiveness = async () => {
-      const response = await fetch(endpoint + 'createfacelivenesssession');
+      const response = await authFetch(endpoint, 'createfacelivenesssession');
       const data = await response.json();
       setSessionid(data.sessionId)
       setLoading(false);
@@ -57,7 +58,7 @@ function App() {
 
 
   return (
-    <ThemeProvider>
+    <>
       <Flex
         direction="row"
         justifyContent="center"
@@ -73,7 +74,10 @@ function App() {
           width="740px"
           maxWidth="740px"
         >
-          <Badge>SessionID: {sessionid}</Badge>
+          <Flex justifyContent="space-between" alignItems="center">
+            <Badge>SessionID: {sessionid}</Badge>
+            <Button size="small" onClick={signOut}>Sign out ({user?.signInDetails?.loginId ?? user?.username})</Button>
+          </Flex>
           {loading ? (
             <Loader />
           ) : (
@@ -117,9 +121,21 @@ function App() {
 
         </View>
       </Flex>
+    </>
+  );
+}
+
+/*
+ * Only signed-in users can use the app. Users create an account with their
+ * email address on the "Create Account" tab.
+ */
+function App() {
+  return (
+    <ThemeProvider>
+      <Authenticator>
+        {({ signOut, user }) => <IdentityVerification signOut={signOut} user={user} />}
+      </Authenticator>
     </ThemeProvider>
-
-
   );
 }
 

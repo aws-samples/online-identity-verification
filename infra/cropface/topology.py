@@ -99,11 +99,10 @@ class CropFace(Construct):
             environment={'CROPED_BUCKET': self.faceCroppedBucket.bucket_name}
         )
 
-        self.function.role.add_managed_policy(
-            policy=iam.ManagedPolicy.from_aws_managed_policy_name('AmazonRekognitionFullAccess'))
-
-        self.function.role.add_managed_policy(
-            policy=iam.ManagedPolicy.from_aws_managed_policy_name('AmazonS3FullAccess'))
+        self.function.add_to_role_policy(iam.PolicyStatement(
+            actions=['rekognition:DetectFaces'], resources=['*']))
+        self.bucket.grant_read(self.function, 'upload/*')
+        self.faceCroppedBucket.grant_put(self.function, 'faces/*')
         
         # Configure the Lambda function for S3 bucket notifications.
         self.bucket.add_event_notification(s3.EventType.OBJECT_CREATED, LambdaDestination(self.function))

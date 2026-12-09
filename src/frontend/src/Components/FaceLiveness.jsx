@@ -8,6 +8,7 @@ import {  useState } from "react";
 import '@aws-amplify/ui-react/styles.css';
 import { FaceLivenessDetector } from '@aws-amplify/ui-react-liveness';
 import {dictionary} from './dictionary';
+import { authFetch } from '../api';
 console.log("dictionary.ja")
 console.log(dictionary.ja)
 console.log("dictionary.en")
@@ -23,7 +24,7 @@ function FaceLiveness({ faceLivenessAnalysis, sessionid }) {
     * Get the Face Liveness Session Result
     */
     const handleAnalysisComplete = async () => {
-        const response = await fetch(endpoint + 'getfacelivenesssessionresults',
+        const response = await authFetch(endpoint, 'getfacelivenesssessionresults',
             {
                 method: 'POST',
                 headers: {
@@ -35,7 +36,7 @@ function FaceLiveness({ faceLivenessAnalysis, sessionid }) {
 
         );
         const data = await response.json();
-        faceLivenessAnalysis(data.body)
+        faceLivenessAnalysis(data)
     };
 
     return (

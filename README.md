@@ -5,6 +5,38 @@ A sample code to implement online identity verification flow with Amazon Rekogni
 This flow use Detectface Compareface and Face Liveness to detect real users and deter bad actors using spoofs in seconds during facial verification and check if real user face match identity verification doc face image .
 
 
+## Security notice
+
+This repository is sample code for demonstration and learning. It is not ready for production use as is. The app handles face images and identity documents, which are biometric and personal data.
+
+What the sample does:
+
+- Every API method requires a Cognito User Pool ID token. Users create an account with their email address on the sign-in screen, and Cognito verifies the address with a code.
+- Each Face Liveness session is recorded with the user who created it. The API returns images and results only to that user, and the upload key is derived on the server from that session.
+- The identity pool does not issue credentials to unauthenticated users. Signed-in users get `rekognition:StartFaceLivenessSession` only.
+- Images in the S3 buckets expire after 7 days. Presigned URLs expire after 5 minutes.
+
+Before you use it with real users, at least do the following:
+
+- Review the design with your security team and complete a threat model.
+- Get consent from users and follow the laws on biometric data that apply to you.
+- Restrict CORS to your frontend domain, add AWS WAF and throttling, and enable API Gateway access logs.
+- Decide who may sign up. To allow only users you create, set `self_sign_up_enabled=False` in `infra/frontend/cognito/topology.py`. Also turn on MFA in the Cognito user pool.
+- Decide how long to keep images, and encrypt them with your own AWS KMS key if required.
+- Delete stacks you no longer use: `cdk destroy`.
+
+### Use the app
+
+Open the Amplify URL in the stack outputs (`RflWebAPPStatusREACTAPPENVAPIURL...`). Choose **Create Account**, enter your email address and a password of at least 12 characters, and enter the code that Cognito sends to that address.
+
+### Run the tests
+
+```sh
+pip install -r infra/requirements.txt pytest moto
+python -m pytest tests
+(cd src/frontend && npm ci && npm test)
+```
+
 ## Architecture
 
 ![Architetcture](./docs/imgs/architecture.png)
@@ -59,7 +91,7 @@ This table enumerates the overridable environment variables.  The deployment scr
 
 ```sh
 
-# Customers can deploy multiple instances (Prod vs Dev)
+# You can deploy multiple instances (e.g. Dev and Test)
 # If this value is not set then it defaults to 'Rfl-Prod'
 # You control this functionality by setting the Landing Zone Name value
 export RFL_STACK_NAME=Rfl-Prod

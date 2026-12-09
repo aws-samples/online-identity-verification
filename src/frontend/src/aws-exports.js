@@ -6,7 +6,12 @@ const awsmobile = {
     "aws_cognito_identity_pool_id": import.meta.env.REACT_APP_IDENTITYPOOL_ID,
     "aws_cognito_region": import.meta.env.REACT_APP_REGION,
     "aws_user_pools_id": import.meta.env.REACT_APP_USERPOOL_ID,
-    "aws_user_pools_web_client_id": import.meta.env.REACT_APP_WEBCLIENT_ID
+    "aws_user_pools_web_client_id": import.meta.env.REACT_APP_WEBCLIENT_ID,
+    // Must match the user pool in infra/frontend/cognito/topology.py.
+    "aws_cognito_username_attributes": ["EMAIL"],
+    "aws_cognito_signup_attributes": ["EMAIL"],
+    "aws_cognito_verification_mechanisms": ["EMAIL"],
+    "aws_cognito_password_protection_settings": { "passwordPolicyMinLength": 12, "passwordPolicyCharacters": [] }
     // "aws_project_region": "us-east-1",
     // "aws_cognito_identity_pool_id": "",
     // "aws_cognito_region": "us-east-1",
